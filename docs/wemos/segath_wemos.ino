@@ -12,11 +12,11 @@
 // ======== CONFIGURACIÓN (rellenar) ========
 #define WIFI_SSID      "REDMI Note 17 5G"
 #define WIFI_PASSWORD  "israel2026"
-#define API_KEY        "AIzaSyDKUizYWTw_AksWzTnolesqIufsTpgG6pw"
+#define API_KEY        "AIzaSyAdjHcXoERS-VgAKrt93C9xhCnl_-SyGo0"   // Browser key de Firebase (sin restricción de app); la Android key bloquea al Wemos
 #define DATABASE_URL   "https://segath-01-default-rtdb.firebaseio.com"
-#define DEVICE_ID      "segath-01"
+#define DEVICE_ID      "segath-02"
 #define PAIRING_CODE   "segath2026"       // 6+ caracteres, sin espacios; se escribe igual en la app
-#define DEVICE_EMAIL   "wemos-segath-01@segath.app"
+#define DEVICE_EMAIL   "wemos-segath-02@segath.app"
 #define DEVICE_PASSWORD "segath2026"
 // DHT11 (temperatura): pin de datos en GPIO4 (en la placa D1 R1 está serigrafiado como D4).
 // Se usa el número de GPIO para no depender del mapa de nombres de la placa elegida.

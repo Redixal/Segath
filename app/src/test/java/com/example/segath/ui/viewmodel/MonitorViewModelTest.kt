@@ -132,7 +132,7 @@ class MonitorViewModelTest {
         runCurrent()
         assertTrue(alerts.added.isEmpty())
 
-        devices.latest.value = mapOf("dev1" to reading(gas = 250f, ageMs = 0L))
+        devices.latest.value = mapOf("dev1" to reading(gas = 920f, ageMs = 0L))
         runCurrent()
         assertEquals(1, alerts.added.size)
         assertEquals("u1", alerts.added[0].first)
@@ -149,7 +149,7 @@ class MonitorViewModelTest {
         newVm()
         runCurrent()
 
-        devices.latest.value = mapOf("dev1" to reading(gas = 250f, ageMs = 0L))
+        devices.latest.value = mapOf("dev1" to reading(gas = 920f, ageMs = 0L))
         runCurrent()
         assertEquals(1, alerts.added.size)
         assertTrue(notifier.messages.isEmpty())
@@ -158,7 +158,7 @@ class MonitorViewModelTest {
     @Test
     fun staleFirstReading_createsNoAlert() = runVmTest {
         linkUser1()
-        devices.latest.value = mapOf("dev1" to reading(gas = 400f, ageMs = 200_000L))
+        devices.latest.value = mapOf("dev1" to reading(gas = 980f, ageMs = 200_000L))
         val vm = newVm()
         runCurrent()
         assertTrue(alerts.added.isEmpty())
@@ -172,14 +172,14 @@ class MonitorViewModelTest {
         newVm()
         runCurrent()
 
-        devices.latest.value = mapOf("dev1" to reading(gas = 250f, ageMs = 0L))
+        devices.latest.value = mapOf("dev1" to reading(gas = 920f, ageMs = 0L))
         runCurrent()
         assertEquals(1, alerts.added.size)
 
         nowMs += 5_000L
-        devices.latest.value = mapOf("dev1" to reading(gas = 250f, ageMs = 0L))
+        devices.latest.value = mapOf("dev1" to reading(gas = 920f, ageMs = 0L))
         runCurrent()
-        devices.latest.value = mapOf("dev1" to reading(gas = 270f, ageMs = 0L))
+        devices.latest.value = mapOf("dev1" to reading(gas = 930f, ageMs = 0L))
         runCurrent()
         assertEquals(1, alerts.added.size)
     }
@@ -190,7 +190,7 @@ class MonitorViewModelTest {
         devices.links.value = mapOf("u1" to "dev1", "u2" to "dev2")
         devices.latest.value = mapOf(
             "dev1" to reading(gas = 100f),
-            "dev2" to reading(gas = 400f)
+            "dev2" to reading(gas = 980f)
         )
         val vm = newVm()
         runCurrent()
@@ -199,7 +199,7 @@ class MonitorViewModelTest {
         auth.state.value = user2
         runCurrent()
         assertTrue(alerts.added.isEmpty())
-        assertEquals(400f, (vm.state.value as MonitorUiState.Ready).reading!!.gasPpm, 0f)
+        assertEquals(980f, (vm.state.value as MonitorUiState.Ready).reading!!.gasPpm, 0f)
 
         auth.state.value = null
         runCurrent()

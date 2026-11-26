@@ -1,13 +1,13 @@
 package com.example.segath.domain
 
 object Thresholds {
-    const val GAS_WARNING = 200f
-    const val GAS_CRITICAL = 300f
+    const val GAS_WARNING = 900f
+    const val GAS_CRITICAL = 950f
     const val TEMP_WARNING = 33f
     const val TEMP_CRITICAL = 38f
     const val STALE_AFTER_MS = 120_000L
 
-    const val GAS_PROGRESS_MAX = 500f
+    const val GAS_PROGRESS_MAX = 1000f
     const val TEMP_PROGRESS_MAX = 60f
 }
 

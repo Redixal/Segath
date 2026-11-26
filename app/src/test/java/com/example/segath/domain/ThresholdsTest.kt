@@ -9,10 +9,10 @@ class ThresholdsTest {
 
     @Test
     fun gasLevel_boundaries() {
-        assertEquals(Level.NORMAL, gasLevel(200f))
-        assertEquals(Level.WARNING, gasLevel(200.1f))
-        assertEquals(Level.WARNING, gasLevel(300f))
-        assertEquals(Level.CRITICAL, gasLevel(300.1f))
+        assertEquals(Level.NORMAL, gasLevel(900f))
+        assertEquals(Level.WARNING, gasLevel(900.1f))
+        assertEquals(Level.WARNING, gasLevel(950f))
+        assertEquals(Level.CRITICAL, gasLevel(950.1f))
     }
 
     @Test
@@ -25,7 +25,7 @@ class ThresholdsTest {
 
     @Test
     fun overallLevel_isWorstOfBoth() {
-        assertEquals(Level.WARNING, overallLevel(SensorReading(250f, 20f, 1L)))
+        assertEquals(Level.WARNING, overallLevel(SensorReading(920f, 20f, 1L)))
         assertEquals(Level.CRITICAL, overallLevel(SensorReading(100f, 40f, 1L)))
         assertEquals(Level.NORMAL, overallLevel(SensorReading(100f, 20f, 1L)))
     }
@@ -36,7 +36,7 @@ class ThresholdsTest {
         assertEquals(0f, gasProgress(-5f), 0f)
         assertEquals(0f, temperatureProgress(-10f), 0f)
         assertEquals(1f, temperatureProgress(500f), 0f)
-        assertEquals(0.5f, gasProgress(250f), 0.0001f)
+        assertEquals(0.5f, gasProgress(500f), 0.0001f)
     }
 
     @Test

@@ -85,7 +85,7 @@ private fun ReadyContent(state: MonitorUiState.Ready, celsius: Boolean) {
             level = reading?.let { gasLevel(it.gasPpm) },
             progress = reading?.let { gasProgress(it.gasPpm) } ?: 0f,
             history = gasHistory,
-            historyRange = 0f..500f,
+            historyRange = 0f..1000f,
             dimmed = state.stale
         )
 
