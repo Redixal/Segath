@@ -1,218 +1,235 @@
 package com.example.segath.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.segath.ui.theme.*
+import com.example.segath.ui.viewmodel.AuthUiState
 
 @Composable
-fun LoginScreen(
-    onLoginSuccess: (String) -> Unit,
-    onSkipLogin: () -> Unit,
-    onNavigateToRegister: () -> Unit,
-    onNavigateToForgotPassword: () -> Unit
+private fun AuthScaffold(
+    title: String,
+    subtitle: String,
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var showSkipDialog by remember { mutableStateOf(false) }
-
-    if (showSkipDialog) {
-        AlertDialog(
-            onDismissRequest = { showSkipDialog = false },
-            title = { Text("Aviso de Modo Invitado", color = TextLight) },
-            text = { 
-                Text(
-                    "Si continúas sin iniciar sesión, no se guardará ningún dato ni preferencia en la cuenta, y el inicio de sesión volverá a requerirse la próxima vez que abras la aplicación.",
-                    color = TextMuted
-                ) 
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showSkipDialog = false
-                        onSkipLogin()
-                    }
-                ) {
-                    Text("Aceptar y Omitir", color = NeonGreen, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showSkipDialog = false }
-                ) {
-                    Text("Cancelar", color = TextMuted)
-                }
-            },
-            containerColor = DarkSurface
-        )
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(GloomyBlack)
+            .background(MaterialTheme.colorScheme.background)
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Bienvenido a Segath",
+            text = title,
             style = MaterialTheme.typography.headlineMedium,
-            color = TextLight,
-            fontWeight = FontWeight.Bold
+            color = MaterialTheme.colorScheme.onBackground,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Inicia sesión para acceder a tus sensores y alertas",
+            text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
-            color = TextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-
         Spacer(modifier = Modifier.height(32.dp))
+        content()
+    }
+}
 
-        OutlinedTextField(
+@Composable
+private fun AuthTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    icon: ImageVector,
+    keyboardType: KeyboardType,
+    imeAction: ImeAction,
+    isPassword: Boolean = false,
+    enabled: Boolean = true,
+    supportingText: String? = null
+) {
+    var passwordVisible by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        trailingIcon = if (isPassword) {
+            {
+                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    Icon(
+                        imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = if (passwordVisible) "Ocultar contraseña" else "Mostrar contraseña"
+                    )
+                }
+            }
+        } else null,
+        visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        singleLine = true,
+        enabled = enabled,
+        supportingText = supportingText?.let { { Text(it) } },
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp)
+    )
+}
+
+@Composable
+private fun ErrorMessage(message: String?) {
+    if (message != null) {
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun LoadingButton(text: String, loading: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = !loading,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+        } else {
+            Text(text, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+fun LoginScreen(
+    state: AuthUiState,
+    onSignIn: (email: String, password: String) -> Unit,
+    onGoogle: () -> Unit,
+    onNavigateToRegister: () -> Unit,
+    onNavigateToForgotPassword: () -> Unit
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+
+    AuthScaffold(
+        title = "Inicia sesión",
+        subtitle = "Accede a las lecturas y alertas de tu módulo"
+    ) {
+        AuthTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Correo electrónico") },
-            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = NeonGreen) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NeonGreen,
-                unfocusedBorderColor = DarkSurfaceVariant,
-                focusedLabelColor = NeonGreen,
-                unfocusedLabelColor = TextMuted,
-                focusedTextColor = TextLight,
-                unfocusedTextColor = TextLight
-            )
+            label = "Correo electrónico",
+            icon = Icons.Default.Email,
+            keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Next,
+            enabled = !state.loading
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedTextField(
+        AuthTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Contraseña") },
-            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = NeonGreen) },
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NeonGreen,
-                unfocusedBorderColor = DarkSurfaceVariant,
-                focusedLabelColor = NeonGreen,
-                unfocusedLabelColor = TextMuted,
-                focusedTextColor = TextLight,
-                unfocusedTextColor = TextLight
-            )
+            label = "Contraseña",
+            icon = Icons.Default.Lock,
+            keyboardType = KeyboardType.Password,
+            imeAction = ImeAction.Done,
+            isPassword = true,
+            enabled = !state.loading
         )
 
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.CenterEnd
-        ) {
-            TextButton(onClick = onNavigateToForgotPassword) {
-                Text("¿Olvidaste tu contraseña?", color = NeonGreen)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onNavigateToForgotPassword, enabled = !state.loading) {
+                Text("¿Olvidaste tu contraseña?")
             }
         }
 
+        ErrorMessage(state.error)
         Spacer(modifier = Modifier.height(16.dp))
+        LoadingButton("Iniciar sesión", state.loading) { onSignIn(email, password) }
 
-        Button(
-            onClick = { onLoginSuccess(email.ifBlank { "usuario@segath.io" }) },
+        Spacer(modifier = Modifier.height(24.dp))
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            HorizontalDivider(modifier = Modifier.weight(1f))
+            Text(
+                text = "o",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
+            HorizontalDivider(modifier = Modifier.weight(1f))
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+
+        OutlinedButton(
+            onClick = onGoogle,
+            enabled = !state.loading,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = DarkGreenPrimary),
+                .height(52.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Text("Iniciar Sesión", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Skip login button ("Omitir por ahora")
-        OutlinedButton(
-            onClick = { showSkipDialog = true },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextMuted)
-        ) {
-            Text("Omitir por ahora")
+            Text("Continuar con Google")
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HorizontalDivider(modifier = Modifier.weight(1f), color = DarkSurfaceVariant)
-            Text(
-                text = " o continuar con ",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMuted,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-            HorizontalDivider(modifier = Modifier.weight(1f), color = DarkSurfaceVariant)
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            OutlinedButton(
-                onClick = { onLoginSuccess("google_user@segath.io") },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextLight)
-            ) {
-                Text("Google")
-            }
-            OutlinedButton(
-                onClick = { onLoginSuccess("apple_user@segath.io") },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextLight)
-            ) {
-                Text("Apple")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("¿No tienes cuenta?", color = TextMuted)
-            TextButton(onClick = onNavigateToRegister) {
-                Text("Regístrate", color = NeonGreen, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("¿No tienes cuenta?", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = onNavigateToRegister, enabled = !state.loading) {
+                Text("Crea una", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -220,115 +237,59 @@ fun LoginScreen(
 
 @Composable
 fun RegisterScreen(
-    onRegisterSuccess: (String) -> Unit,
+    state: AuthUiState,
+    onRegister: (name: String, email: String, password: String) -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(GloomyBlack)
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    AuthScaffold(
+        title = "Crea tu cuenta",
+        subtitle = "Con tu cuenta vinculas tu módulo y guardas tus alertas"
     ) {
-        Text(
-            text = "Crear Cuenta",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextLight,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Monitorea tus sensores de forma segura",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextMuted,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        OutlinedTextField(
+        AuthTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Nombre completo") },
-            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = NeonGreen) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NeonGreen,
-                unfocusedBorderColor = DarkSurfaceVariant,
-                focusedLabelColor = NeonGreen,
-                unfocusedLabelColor = TextMuted,
-                focusedTextColor = TextLight,
-                unfocusedTextColor = TextLight
-            )
+            label = "Nombre",
+            icon = Icons.Default.Person,
+            keyboardType = KeyboardType.Text,
+            imeAction = ImeAction.Next,
+            enabled = !state.loading
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedTextField(
+        AuthTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Correo electrónico") },
-            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = NeonGreen) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NeonGreen,
-                unfocusedBorderColor = DarkSurfaceVariant,
-                focusedLabelColor = NeonGreen,
-                unfocusedLabelColor = TextMuted,
-                focusedTextColor = TextLight,
-                unfocusedTextColor = TextLight
-            )
+            label = "Correo electrónico",
+            icon = Icons.Default.Email,
+            keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Next,
+            enabled = !state.loading
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedTextField(
+        AuthTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Contraseña") },
-            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = NeonGreen) },
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NeonGreen,
-                unfocusedBorderColor = DarkSurfaceVariant,
-                focusedLabelColor = NeonGreen,
-                unfocusedLabelColor = TextMuted,
-                focusedTextColor = TextLight,
-                unfocusedTextColor = TextLight
-            )
+            label = "Contraseña",
+            icon = Icons.Default.Lock,
+            keyboardType = KeyboardType.Password,
+            imeAction = ImeAction.Done,
+            isPassword = true,
+            enabled = !state.loading,
+            supportingText = "Mínimo 6 caracteres"
         )
 
+        ErrorMessage(state.error)
         Spacer(modifier = Modifier.height(24.dp))
+        LoadingButton("Crear cuenta", state.loading) { onRegister(name, email, password) }
 
-        Button(
-            onClick = { onRegisterSuccess(email.ifBlank { "nuevo_usuario@segath.io" }) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = DarkGreenPrimary),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("Registrarse", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("¿Ya tienes cuenta?", color = TextMuted)
-            TextButton(onClick = onNavigateToLogin) {
-                Text("Inicia Sesión", color = NeonGreen, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(24.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("¿Ya tienes cuenta?", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = onNavigateToLogin, enabled = !state.loading) {
+                Text("Inicia sesión", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -336,97 +297,55 @@ fun RegisterScreen(
 
 @Composable
 fun ForgotPasswordScreen(
+    state: AuthUiState,
+    onSend: (email: String) -> Unit,
     onBackToLogin: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
-    var isSubmitted by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(GloomyBlack)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    AuthScaffold(
+        title = "Recupera tu contraseña",
+        subtitle = "Te enviaremos un enlace para crear una nueva"
     ) {
-        Text(
-            text = "Recuperar Contraseña",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextLight,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Ingresa tu correo y te enviaremos instrucciones sin fricción.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextMuted,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        if (isSubmitted) {
+        if (state.resetSent) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "¡Correo enviado con éxito!",
+                        text = "Revisa tu correo",
                         style = MaterialTheme.typography.titleMedium,
-                        color = NeonGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Revisa tu bandeja de entrada para restablecer tu contraseña.",
+                        text = "Si ese correo tiene una cuenta, te llegará un enlace para restablecer la contraseña. Si no lo ves, mira en spam.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextMuted,
-                        textAlign = TextAlign.Center
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(24.dp))
         } else {
-            OutlinedTextField(
+            AuthTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Correo electrónico") },
-                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = NeonGreen) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = NeonGreen,
-                    unfocusedBorderColor = DarkSurfaceVariant,
-                    focusedLabelColor = NeonGreen,
-                    unfocusedLabelColor = TextMuted,
-                    focusedTextColor = TextLight,
-                    unfocusedTextColor = TextLight
-                )
+                label = "Correo electrónico",
+                icon = Icons.Default.Email,
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Done,
+                enabled = !state.loading
             )
-
+            ErrorMessage(state.error)
             Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = { isSubmitted = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = DarkGreenPrimary),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("Enviar Instrucciones", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
+            LoadingButton("Enviar enlace", state.loading) { onSend(email) }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-
         TextButton(onClick = onBackToLogin) {
-            Text("Volver al Inicio de Sesión", color = NeonGreen)
+            Text("Volver a iniciar sesión")
         }
     }
 }

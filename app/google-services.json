@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "688684968000",
+    "firebase_url": "https://segath-01-default-rtdb.firebaseio.com",
+    "project_id": "segath-01",
+    "storage_bucket": "segath-01.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:688684968000:android:5b0cd995434f11b51cd7a5",
+        "android_client_info": {
+          "package_name": "com.example.segath"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "688684968000-uh6l7fr6ngr3449r7c6nfagqlsfgg7nu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.segath",
+            "certificate_hash": "5d60d4624208b703b0ca21d5e3b89a1861877940"
+          }
+        },
+        {
+          "client_id": "688684968000-3d7j1nba1d23tetgovfkjsnn841huc92.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKUizYWTw_AksWzTnolesqIufsTpgG6pw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "688684968000-3d7j1nba1d23tetgovfkjsnn841huc92.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

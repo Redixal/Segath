@@ -1,26 +1,38 @@
 package com.example.segath.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Thermostat
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.segath.ui.theme.*
 import kotlinx.coroutines.launch
 
 data class OnboardingPage(
@@ -29,51 +41,52 @@ data class OnboardingPage(
     val icon: ImageVector
 )
 
+private val onboardingPages = listOf(
+    OnboardingPage(
+        title = "Gas y temperatura en vivo",
+        description = "Segath muestra lo que mide tu módulo Wemos apenas envía una lectura.",
+        icon = Icons.Default.Thermostat
+    ),
+    OnboardingPage(
+        title = "Avisos cuando algo sube",
+        description = "Si el gas o la temperatura pasan el límite, se crea una alerta y te avisamos en el teléfono mientras la app esté abierta.",
+        icon = Icons.Default.Notifications
+    ),
+    OnboardingPage(
+        title = "Vincula tu módulo",
+        description = "Con el ID y el código de tu Wemos conectas tu cuenta a sus lecturas. Solo tú las ves.",
+        icon = Icons.Default.Memory
+    )
+)
+
 @Composable
 fun OnboardingScreen(
     onFinishOnboarding: () -> Unit
 ) {
-    val pages = listOf(
-        OnboardingPage(
-            title = "Monitoreo en Tiempo Real",
-            description = "Supervisa los niveles de gas (MQ-2) y temperatura con precisión milimétrica desde cualquier lugar.",
-            icon = Icons.Default.Thermostat
-        ),
-        OnboardingPage(
-            title = "Alertas Tempranas",
-            description = "Recibe notificaciones inmediatas tanto en la app como en la bandeja de tu teléfono ante cualquier anomalía.",
-            icon = Icons.Default.LocalFireDepartment
-        ),
-        OnboardingPage(
-            title = "Potenciado por Arduino",
-            description = "Segath se conecta a módulos de hardware Arduino equipados con sensores de gas y temperatura para proteger tu entorno físico las 24/7.",
-            icon = Icons.Default.Memory
-        )
-    )
-
+    val pages = onboardingPages
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val coroutineScope = rememberCoroutineScope()
+    val isLastPage = pagerState.currentPage == pages.size - 1
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(GloomyBlack)
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Skip button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 24.dp),
                 horizontalArrangement = Arrangement.End
             ) {
-                if (pagerState.currentPage < pages.size - 1) {
+                if (!isLastPage) {
                     TextButton(onClick = onFinishOnboarding) {
-                        Text("Omitir", color = TextMuted)
+                        Text("Omitir", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -97,13 +110,13 @@ fun OnboardingScreen(
                     Box(
                         modifier = Modifier
                             .size(100.dp)
-                            .background(DarkSurfaceVariant, CircleShape),
+                            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = page.icon,
                             contentDescription = null,
-                            tint = NeonGreen,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(48.dp)
                         )
                     }
@@ -113,7 +126,7 @@ fun OnboardingScreen(
                     Text(
                         text = page.title,
                         style = MaterialTheme.typography.headlineSmall,
-                        color = TextLight,
+                        color = MaterialTheme.colorScheme.onBackground,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
@@ -123,13 +136,12 @@ fun OnboardingScreen(
                     Text(
                         text = page.description,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = TextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 }
             }
 
-            // Indicators & Next Button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -137,24 +149,27 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Dots indicator
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     repeat(pages.size) { index ->
+                        val selected = pagerState.currentPage == index
                         Box(
                             modifier = Modifier
-                                .size(if (pagerState.currentPage == index) 12.dp else 8.dp)
+                                .size(if (selected) 12.dp else 8.dp)
                                 .clip(CircleShape)
-                                .background(if (pagerState.currentPage == index) NeonGreen else DarkSurfaceVariant)
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
                         )
                     }
                 }
 
                 Button(
                     onClick = {
-                        if (pagerState.currentPage < pages.size - 1) {
+                        if (!isLastPage) {
                             coroutineScope.launch {
                                 pagerState.animateScrollToPage(pagerState.currentPage + 1)
                             }
@@ -162,12 +177,10 @@ fun OnboardingScreen(
                             onFinishOnboarding()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DarkGreenPrimary),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = if (pagerState.currentPage == pages.size - 1) "Comenzar" else "Siguiente",
-                        color = Color.White,
+                        text = if (isLastPage) "Comenzar" else "Siguiente",
                         fontWeight = FontWeight.Bold
                     )
                 }

@@ -1,0 +1,40 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "devices": {
+      "$deviceId": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('link').child('deviceId').val() === $deviceId",
+        ".write": "auth != null && auth.token.email === 'wemos-' + $deviceId + '@segath.app'",
+        "pairingCode": {
+          ".validate": "newData.isString() && newData.val().length >= 6"
+        },
+        "latest": {
+          ".validate": "newData.hasChildren(['gasPpm', 'temperatureC', 'ts']) && newData.child('gasPpm').isNumber() && newData.child('temperatureC').isNumber() && newData.child('ts').isNumber()"
+        },
+        "readings": {
+          "$readingId": {
+            ".validate": "newData.hasChildren(['gasPpm', 'temperatureC', 'ts']) && newData.child('gasPpm').isNumber() && newData.child('temperatureC').isNumber() && newData.child('ts').isNumber()"
+          }
+        }
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "link": {
+          ".validate": "!newData.exists() || (newData.hasChildren(['deviceId', 'code']) && newData.child('deviceId').isString() && newData.child('code').isString() && root.child('devices').child(newData.child('deviceId').val()).child('pairingCode').val() === newData.child('code').val())"
+        },
+        "settings": {
+          ".validate": "newData.hasChildren(['push', 'highTemp', 'celsius'])"
+        },
+        "alerts": {
+          "$alertId": {
+            ".validate": "newData.hasChildren(['title', 'description', 'severity', 'type', 'ts', 'read']) && newData.child('ts').isNumber() && newData.child('read').isBoolean()"
+          }
+        }
+      }
+    }
+  }
+}

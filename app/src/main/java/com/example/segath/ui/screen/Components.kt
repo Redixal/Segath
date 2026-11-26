@@ -1,22 +1,32 @@
 package com.example.segath.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.segath.ui.theme.*
 
 @Composable
 fun EmptyStateView(
@@ -29,7 +39,7 @@ fun EmptyStateView(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(GloomyBlack)
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -40,13 +50,13 @@ fun EmptyStateView(
             Box(
                 modifier = Modifier
                     .size(80.dp)
-                    .background(DarkSurfaceVariant, RoundedCornerShape(20.dp)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = NeonGreen,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(40.dp)
                 )
             }
@@ -54,7 +64,7 @@ fun EmptyStateView(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = TextLight,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
@@ -62,17 +72,16 @@ fun EmptyStateView(
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             if (actionButtonText != null && onActionClick != null) {
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(
                     onClick = onActionClick,
-                    colors = ButtonDefaults.buttonColors(containerColor = DarkGreenPrimary),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(actionButtonText, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(actionButtonText, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -80,11 +89,11 @@ fun EmptyStateView(
 }
 
 @Composable
-fun LoadingStateView(message: String = "Cargando datos del sistema...") {
+fun LoadingStateView(message: String = "Cargando…") {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(GloomyBlack)
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -93,7 +102,7 @@ fun LoadingStateView(message: String = "Cargando datos del sistema...") {
             verticalArrangement = Arrangement.Center
         ) {
             CircularProgressIndicator(
-                color = NeonGreen,
+                color = MaterialTheme.colorScheme.primary,
                 strokeWidth = 4.dp,
                 modifier = Modifier.size(48.dp)
             )
@@ -101,7 +110,7 @@ fun LoadingStateView(message: String = "Cargando datos del sistema...") {
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -109,14 +118,14 @@ fun LoadingStateView(message: String = "Cargando datos del sistema...") {
 
 @Composable
 fun ErrorStateView(
-    title: String = "Error de Conexión",
-    message: String = "No se pudo establecer comunicación con los sensores o el servidor.",
+    title: String = "Sin conexión",
+    message: String = "No se pudo comunicar con el servidor. Revisa tu internet e intenta de nuevo.",
     onRetry: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(GloomyBlack)
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -127,13 +136,13 @@ fun ErrorStateView(
             Box(
                 modifier = Modifier
                     .size(80.dp)
-                    .background(DarkSurfaceVariant, RoundedCornerShape(20.dp)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.CloudOff,
                     contentDescription = null,
-                    tint = AlertRed,
+                    tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(40.dp)
                 )
             }
@@ -141,7 +150,7 @@ fun ErrorStateView(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = TextLight,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
@@ -149,18 +158,17 @@ fun ErrorStateView(
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(24.dp))
             Button(
                 onClick = onRetry,
-                colors = ButtonDefaults.buttonColors(containerColor = DarkGreenPrimary),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, tint = Color.White)
+                Icon(Icons.Default.Refresh, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Reintentar Conexión", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Reintentar", fontWeight = FontWeight.Bold)
             }
         }
     }

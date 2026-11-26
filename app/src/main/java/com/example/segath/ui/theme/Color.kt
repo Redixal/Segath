@@ -2,19 +2,27 @@ package com.example.segath.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val GloomyBlack = Color(0xFF0B0F0C)
-val DarkSurface = Color(0xFF131A16)
-val DarkSurfaceVariant = Color(0xFF1B2420)
-val DarkGreenPrimary = Color(0xFF00C853)
-val DarkGreenSecondary = Color(0xFF2E7D32)
-val NeonGreen = Color(0xFF00E676)
-val AlertRed = Color(0xFFD32F2F)
-val WarningOrange = Color(0xFFF57C00)
-val TextLight = Color(0xFFE0E6E2)
-val TextMuted = Color(0xFF8A9A90)
+// Tema oscuro: verde azulado profundo, no negro puro.
+val DarkBackground = Color(0xFF0F1514)
+val DarkSurface = Color(0xFF172120)
+val DarkSurfaceVariant = Color(0xFF1F2C2A)
+val DarkOnSurface = Color(0xFFE6EEEA)
+val DarkMuted = Color(0xFF93A8A0)
+val DarkPrimary = Color(0xFF4FB89A)
 
-val LightBackground = Color(0xFFF4F7F5)
+// Tema claro
+val LightBackground = Color(0xFFF2F6F4)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFE2EBE5)
-val LightTextPrimary = Color(0xFF111A14)
-val LightTextMuted = Color(0xFF5A6B60)
+val LightSurfaceVariant = Color(0xFFE2EAE6)
+val LightOnSurface = Color(0xFF10201B)
+val LightMuted = Color(0xFF55695F)
+val LightPrimary = Color(0xFF1B7A64)
+
+// Estados de seguridad (cada tema tiene su variante para mantener el contraste)
+val StatusSafeDark = Color(0xFF4FB89A)
+val StatusWarningDark = Color(0xFFF2A93B)
+val StatusCriticalDark = Color(0xFFFF6B5E)
+
+val StatusSafeLight = Color(0xFF1B7A64)
+val StatusWarningLight = Color(0xFFB36200)
+val StatusCriticalLight = Color(0xFFC62828)

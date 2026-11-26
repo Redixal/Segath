@@ -12,22 +12,36 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import com.example.segath.ui.screen.*
-import com.example.segath.ui.theme.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.segath.data.GoogleSignInHelper
+import com.example.segath.ui.screen.ForgotPasswordScreen
+import com.example.segath.ui.screen.LoginScreen
+import com.example.segath.ui.screen.MainScreen
+import com.example.segath.ui.screen.OnboardingScreen
+import com.example.segath.ui.screen.RegisterScreen
+import com.example.segath.ui.screen.Screen
+import com.example.segath.ui.screen.SplashScreen
+import com.example.segath.ui.theme.SegathTheme
+import com.example.segath.ui.viewmodel.AuthViewModel
+import com.example.segath.ui.viewmodel.SegathViewModelFactory
+import com.example.segath.ui.viewmodel.SessionViewModel
 import com.example.segath.util.NotificationHelper
+import kotlinx.coroutines.launch
 
-enum class AppStage {
-    SPLASH, ONBOARDING, LOGIN, REGISTER, FORGOT_PASSWORD, MAIN
-}
+private enum class AuthDestination { LOGIN, REGISTER, FORGOT_PASSWORD }
 
 class MainActivity : ComponentActivity() {
+
     private var showPermissionDeniedDialog by mutableStateOf(false)
-    private var userEmail by mutableStateOf("")
-    private var isDarkMode by mutableStateOf(true)
-    private var isCelsius by mutableStateOf(true)
-    private var initialScreen by mutableStateOf<Screen>(Screen.Monitor)
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -42,104 +56,79 @@ class MainActivity : ComponentActivity() {
         NotificationHelper.createNotificationChannel(this)
         enableEdgeToEdge()
 
-        val navigateTo = intent?.getStringExtra("NAVIGATE_TO")
-        val startingStage = if (navigateTo == "alerts") {
-            initialScreen = Screen.Alerts
-            userEmail = "Usuario (Notificación)"
-            AppStage.MAIN
-        } else {
-            AppStage.SPLASH
-        }
+        val openAlerts = intent?.getStringExtra("NAVIGATE_TO") == "alerts"
 
         setContent {
-            SegathTheme(darkTheme = isDarkMode) {
-                var appStage by remember { mutableStateOf(startingStage) }
+            val sessionViewModel: SessionViewModel = viewModel(factory = SegathViewModelFactory.session)
+            val authViewModel: AuthViewModel = viewModel(factory = SegathViewModelFactory.auth)
 
-                if (showPermissionDeniedDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showPermissionDeniedDialog = false },
-                        title = { Text("Permiso de Notificaciones", color = MaterialTheme.colorScheme.onSurface) },
-                        text = {
-                            Text(
-                                "Has denegado el permiso de notificaciones. No podrás recibir alertas de gas y temperatura alta en la bandeja de entrada de tu teléfono.",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        confirmButton = {
-                            TextButton(onClick = { showPermissionDeniedDialog = false }) {
-                                Text("Entendido", color = DarkGreenPrimary)
-                            }
-                        },
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
-                }
+            val darkMode by sessionViewModel.darkMode.collectAsStateWithLifecycle()
+            val sessionReady by sessionViewModel.sessionReady.collectAsStateWithLifecycle()
+            val onboardingSeen by sessionViewModel.onboardingSeen.collectAsStateWithLifecycle()
+            val user by sessionViewModel.user.collectAsStateWithLifecycle()
+            val authState by authViewModel.state.collectAsStateWithLifecycle()
 
-                when (appStage) {
-                    AppStage.SPLASH -> {
-                        SplashScreen(
-                            onSplashFinished = {
-                                appStage = AppStage.ONBOARDING
-                            }
-                        )
-                    }
-                    AppStage.ONBOARDING -> {
-                        OnboardingScreen(
-                            onFinishOnboarding = {
-                                appStage = AppStage.LOGIN
-                            }
-                        )
-                    }
-                    AppStage.LOGIN -> {
-                        LoginScreen(
-                            onLoginSuccess = { email ->
-                                userEmail = email
-                                checkAndRequestNotificationPermission()
-                                appStage = AppStage.MAIN
-                            },
-                            onSkipLogin = {
-                                userEmail = "Invitado"
-                                checkAndRequestNotificationPermission()
-                                appStage = AppStage.MAIN
-                            },
-                            onNavigateToRegister = {
-                                appStage = AppStage.REGISTER
-                            },
-                            onNavigateToForgotPassword = {
-                                appStage = AppStage.FORGOT_PASSWORD
-                            }
-                        )
-                    }
-                    AppStage.REGISTER -> {
-                        RegisterScreen(
-                            onRegisterSuccess = { email ->
-                                userEmail = email
-                                checkAndRequestNotificationPermission()
-                                appStage = AppStage.MAIN
-                            },
-                            onNavigateToLogin = {
-                                appStage = AppStage.LOGIN
-                            }
-                        )
-                    }
-                    AppStage.FORGOT_PASSWORD -> {
-                        ForgotPasswordScreen(
-                            onBackToLogin = {
-                                appStage = AppStage.LOGIN
-                            }
-                        )
-                    }
-                    AppStage.MAIN -> {
+            var destination by rememberSaveable { mutableStateOf(AuthDestination.LOGIN) }
+            val scope = rememberCoroutineScope()
+
+            // Cada pantalla de acceso empieza sin mensajes de la anterior.
+            LaunchedEffect(destination) { authViewModel.clearAll() }
+
+            SegathTheme(darkTheme = darkMode) {
+                PermissionDeniedDialog(
+                    visible = showPermissionDeniedDialog,
+                    onDismiss = { showPermissionDeniedDialog = false }
+                )
+
+                val currentUser = user
+                when {
+                    !sessionReady -> SplashScreen()
+
+                    currentUser != null -> {
+                        LaunchedEffect(currentUser.uid) { checkAndRequestNotificationPermission() }
                         MainScreen(
-                            userEmail = userEmail,
-                            isDarkMode = isDarkMode,
-                            onDarkModeChanged = { isDarkMode = it },
-                            isCelsius = isCelsius,
-                            onCelsiusChanged = { isCelsius = it },
-                            initialScreen = initialScreen,
+                            user = currentUser,
+                            isDarkMode = darkMode,
+                            onDarkModeChanged = sessionViewModel::setDarkMode,
+                            initialScreen = if (openAlerts) Screen.Alerts else Screen.Monitor,
                             onLogout = {
-                                userEmail = ""
-                                appStage = AppStage.LOGIN
+                                sessionViewModel.signOut()
+                                destination = AuthDestination.LOGIN
                             }
+                        )
+                    }
+
+                    !onboardingSeen -> OnboardingScreen(onFinishOnboarding = sessionViewModel::finishOnboarding)
+
+                    else -> when (destination) {
+                        AuthDestination.LOGIN -> LoginScreen(
+                            state = authState,
+                            onSignIn = authViewModel::signIn,
+                            onGoogle = {
+                                scope.launch {
+                                    GoogleSignInHelper.getIdToken(this@MainActivity)
+                                        .onSuccess { authViewModel.signInWithGoogle(it) }
+                                        .onFailure {
+                                            authViewModel.showError(
+                                                it.message ?: "No se pudo iniciar sesión con Google"
+                                            )
+                                        }
+                                }
+                            },
+                            onNavigateToRegister = { destination = AuthDestination.REGISTER },
+                            onNavigateToForgotPassword = { destination = AuthDestination.FORGOT_PASSWORD }
+                        )
+
+                        AuthDestination.REGISTER -> RegisterScreen(
+                            state = authState,
+                            onRegister = authViewModel::register,
+                            onNavigateToLogin = { destination = AuthDestination.LOGIN }
+                        )
+
+                        AuthDestination.FORGOT_PASSWORD -> ForgotPasswordScreen(
+                            state = authState,
+                            onSend = authViewModel::sendReset,
+                            onBackToLogin = { destination = AuthDestination.LOGIN }
                         )
                     }
                 }
@@ -158,4 +147,24 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+@Composable
+private fun PermissionDeniedDialog(visible: Boolean, onDismiss: () -> Unit) {
+    if (!visible) return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Notificaciones desactivadas") },
+        text = {
+            Text(
+                "Sin este permiso no recibirás avisos de gas ni de temperatura alta en la bandeja del teléfono. " +
+                    "Las alertas seguirán apareciendo dentro de la app.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Entendido") }
+        },
+        containerColor = MaterialTheme.colorScheme.surface
+    )
 }

@@ -6,19 +6,34 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import com.example.segath.ui.model.AlertItem
-import com.example.segath.ui.model.AlertSeverity
-import com.example.segath.ui.model.AlertType
-import com.example.segath.ui.theme.*
-import com.example.segath.util.NotificationHelper
-import java.text.SimpleDateFormat
-import java.util.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.segath.domain.AuthUser
+import com.example.segath.ui.theme.LocalStatusPalette
+import com.example.segath.ui.viewmodel.AlertsViewModel
+import com.example.segath.ui.viewmodel.MonitorViewModel
+import com.example.segath.ui.viewmodel.ProfileViewModel
+import com.example.segath.ui.viewmodel.SegathViewModelFactory
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
     data object Monitor : Screen("monitor", "Monitoreo", Icons.Default.Home)
@@ -26,109 +41,62 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     data object Profile : Screen("profile", "Perfil", Icons.Default.Person)
 }
 
+private val screens = listOf(Screen.Monitor, Screen.Alerts, Screen.Profile)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
-    userEmail: String,
+    user: AuthUser,
     isDarkMode: Boolean,
     onDarkModeChanged: (Boolean) -> Unit,
-    isCelsius: Boolean,
-    onCelsiusChanged: (Boolean) -> Unit,
     initialScreen: Screen = Screen.Monitor,
     onLogout: () -> Unit
 ) {
-    val context = LocalContext.current
-    var currentScreen by remember { mutableStateOf<Screen>(initialScreen) }
-    var isLoading by remember { mutableStateOf(false) }
-    var isErrorState by remember { mutableStateOf(false) }
+    val monitorViewModel: MonitorViewModel = viewModel(factory = SegathViewModelFactory.monitor)
+    val alertsViewModel: AlertsViewModel = viewModel(factory = SegathViewModelFactory.alerts)
+    val profileViewModel: ProfileViewModel = viewModel(factory = SegathViewModelFactory.profile)
 
-    // Persistent profile settings state across tab switches
-    var pushNotifications by remember { mutableStateOf(true) }
-    var emailAlerts by remember { mutableStateOf(true) }
-    var highTempAlerts by remember { mutableStateOf(true) }
-    
-    var alertsList by remember {
-        mutableStateOf(
-            listOf(
-                AlertItem(
-                    id = "1",
-                    title = "Temperatura Alta Detectada",
-                    description = "El sensor de temperatura registró 39.2°C en el área de monitoreo.",
-                    timestamp = "Hace 10 min",
-                    severity = AlertSeverity.WARNING,
-                    type = AlertType.TEMPERATURE
-                ),
-                AlertItem(
-                    id = "2",
-                    title = "Pico de Gas MQ-2",
-                    description = "Se detectó una concentración moderada de gas (210 PPM).",
-                    timestamp = "Hace 25 min",
-                    severity = AlertSeverity.CRITICAL,
-                    type = AlertType.GAS
-                )
-            )
-        )
+    val monitorState by monitorViewModel.state.collectAsStateWithLifecycle()
+    val alerts by alertsViewModel.alerts.collectAsStateWithLifecycle()
+    val unreadCount by alertsViewModel.unreadCount.collectAsStateWithLifecycle()
+    val settings by profileViewModel.settings.collectAsStateWithLifecycle()
+    val deviceId by profileViewModel.deviceId.collectAsStateWithLifecycle()
+
+    var currentRoute by rememberSaveable { mutableStateOf(initialScreen.route) }
+    val currentScreen = screens.first { it.route == currentRoute }
+
+    // Al abrir la pestaña de alertas (o llegar una nueva estando en ella) se marcan como leídas.
+    LaunchedEffect(currentRoute, unreadCount) {
+        if (currentScreen == Screen.Alerts && unreadCount > 0) alertsViewModel.markAllRead()
     }
-
-    val unreadAlertsCount = alertsList.size
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    val variantColor = MaterialTheme.colorScheme.surfaceVariant
-    val textColor = MaterialTheme.colorScheme.onSurface
-    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val bgColor = MaterialTheme.colorScheme.background
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        text = when (currentScreen) {
-                            is Screen.Monitor -> "Segath - Panel de Monitoreo"
-                            is Screen.Alerts -> "Segath - Alertas"
-                            is Screen.Profile -> "Segath - Mi Perfil"
-                        },
-                        color = textColor
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = surfaceColor
-                )
+                title = { Text("Segath · ${currentScreen.title}", color = MaterialTheme.colorScheme.onSurface) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = surfaceColor,
-                contentColor = DarkGreenPrimary
-            ) {
-                val items = listOf(Screen.Monitor, Screen.Alerts, Screen.Profile)
-                items.forEach { screen ->
-                    val selected = currentScreen == screen
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                screens.forEach { screen ->
                     NavigationBarItem(
                         icon = {
-                            if (screen is Screen.Alerts && unreadAlertsCount > 0) {
+                            if (screen == Screen.Alerts && unreadCount > 0) {
                                 BadgedBox(
                                     badge = {
-                                        Badge(containerColor = AlertRed) {
-                                            Text(unreadAlertsCount.toString())
+                                        Badge(containerColor = LocalStatusPalette.current.critical) {
+                                            Text(unreadCount.toString())
                                         }
                                     }
-                                ) {
-                                    Icon(screen.icon, contentDescription = screen.title)
-                                }
+                                ) { Icon(screen.icon, contentDescription = screen.title) }
                             } else {
                                 Icon(screen.icon, contentDescription = screen.title)
                             }
                         },
                         label = { Text(screen.title) },
-                        selected = selected,
-                        onClick = { currentScreen = screen },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = DarkGreenPrimary,
-                            selectedTextColor = DarkGreenPrimary,
-                            unselectedIconColor = mutedColor,
-                            unselectedTextColor = mutedColor,
-                            indicatorColor = variantColor
-                        )
+                        selected = currentScreen == screen,
+                        onClick = { currentRoute = screen.route }
                     )
                 }
             }
@@ -138,92 +106,27 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            color = bgColor
+            color = MaterialTheme.colorScheme.background
         ) {
-            when {
-                isLoading -> {
-                    LoadingStateView(message = "Sincronizando con los sensores...")
-                }
-                isErrorState -> {
-                    ErrorStateView(
-                        title = "Pérdida de Conexión IoT",
-                        message = "No se pudo conectar con el módulo Arduino. Verifique la red.",
-                        onRetry = { isErrorState = false }
-                    )
-                }
-                else -> {
-                    when (currentScreen) {
-                        is Screen.Monitor -> {
-                            MonitorScreen(
-                                isCelsius = isCelsius,
-                                onSimulateAlert = { title, desc, isCritical ->
-                                    val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-                                    val currentTime = timeFormat.format(Date())
-                                    val newAlert = AlertItem(
-                                        id = UUID.randomUUID().toString(),
-                                        title = title,
-                                        description = desc,
-                                        timestamp = currentTime,
-                                        severity = if (isCritical) AlertSeverity.CRITICAL else AlertSeverity.WARNING,
-                                        type = AlertType.GAS
-                                    )
-                                    alertsList = listOf(newAlert) + alertsList
+            when (currentScreen) {
+                Screen.Monitor -> MonitorScreen(
+                    state = monitorState,
+                    celsius = settings.celsius,
+                    onLink = monitorViewModel::link
+                )
 
-                                    // Trigger system notification to phone's tray
-                                    NotificationHelper.showSystemAlertNotification(context, title, desc)
-                                }
-                            )
-                        }
-                        is Screen.Alerts -> {
-                            if (alertsList.isEmpty()) {
-                                EmptyStateView(
-                                    icon = Icons.Default.Warning,
-                                    title = "No hay alertas registradas",
-                                    message = "Todo marcha en orden. No se detectan anomalías de gas o temperatura.",
-                                    actionButtonText = "Crear Alerta de Prueba",
-                                    onActionClick = {
-                                        val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-                                        val currentTime = timeFormat.format(Date())
-                                        val testTitle = "Alerta de Prueba"
-                                        val testDesc = "Generada manualmente por el usuario."
-                                        alertsList = listOf(
-                                            AlertItem(
-                                                id = UUID.randomUUID().toString(),
-                                                title = testTitle,
-                                                description = testDesc,
-                                                timestamp = currentTime,
-                                                severity = AlertSeverity.INFO,
-                                                type = AlertType.SYSTEM
-                                            )
-                                        )
-                                        NotificationHelper.showSystemAlertNotification(context, testTitle, testDesc)
-                                    }
-                                )
-                            } else {
-                                AlertsScreen(
-                                    alerts = alertsList,
-                                    onClearAlerts = { alertsList = emptyList() }
-                                )
-                            }
-                        }
-                        is Screen.Profile -> {
-                            ProfileScreen(
-                                userEmail = userEmail,
-                                pushNotifications = pushNotifications,
-                                onPushChanged = { pushNotifications = it },
-                                emailAlerts = emailAlerts,
-                                onEmailChanged = { emailAlerts = it },
-                                highTempAlerts = highTempAlerts,
-                                onHighTempChanged = { highTempAlerts = it },
-                                isDarkMode = isDarkMode,
-                                onDarkModeChanged = onDarkModeChanged,
-                                isCelsius = isCelsius,
-                                onCelsiusChanged = onCelsiusChanged,
-                                onLogout = onLogout
-                            )
-                        }
-                    }
-                }
+                Screen.Alerts -> AlertsScreen(alerts = alerts, onClear = alertsViewModel::clear)
+
+                Screen.Profile -> ProfileScreen(
+                    user = user,
+                    settings = settings,
+                    deviceId = deviceId,
+                    onSettingsChange = profileViewModel::update,
+                    isDarkMode = isDarkMode,
+                    onDarkModeChanged = onDarkModeChanged,
+                    onUnlink = profileViewModel::unlink,
+                    onLogout = onLogout
+                )
             }
         }
     }
